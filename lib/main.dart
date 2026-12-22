@@ -104,11 +104,28 @@ class _PlayerPageState extends State<PlayerPage> {
     final platform = _controller.platform;
     if (platform is AndroidWebViewController) {
       await platform.setMediaPlaybackRequiresUserGesture(false);
+      await _addStartScript(
+        platform.webViewIdentifier,
+        'assets/streaming_quality.js',
+      );
       await _connectMediaControls(platform);
     } else if (platform is WebKitWebViewController) {
+      await _addStartScript(
+        platform.webViewIdentifier,
+        'assets/streaming_quality.js',
+      );
       await platform.setAllowsBackForwardNavigationGestures(true);
     }
     await _controller.loadRequest(Uri.parse(_startUrl));
+  }
+
+  /// Runs a script before the page's own code on every page load.
+  Future<void> _addStartScript(int webViewId, String asset) async {
+    await _native.invokeMethod<bool>('addDocumentStartScript', {
+      'webViewId': webViewId,
+      'origin': _origin,
+      'script': await rootBundle.loadString(asset),
+    });
   }
 
   Future<void> _connectMediaControls(AndroidWebViewController platform) async {
@@ -121,11 +138,10 @@ class _PlayerPageState extends State<PlayerPage> {
         jsonDecode(message.message) as Map<String, dynamic>,
       ),
     );
-    await _native.invokeMethod<bool>('addDocumentStartScript', {
-      'webViewId': platform.webViewIdentifier,
-      'origin': _origin,
-      'script': await rootBundle.loadString('assets/media_session_bridge.js'),
-    });
+    await _addStartScript(
+      platform.webViewIdentifier,
+      'assets/media_session_bridge.js',
+    );
     handler
         .sendAction = (action, [details = const {}]) => _controller.runJavaScript(
       'window.__jammifyMedia?.(${jsonEncode(action)}, ${jsonEncode(details)})',

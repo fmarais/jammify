@@ -5,6 +5,7 @@ Flutter shell around https://jammify-music.vercel.app that keeps music playing i
 - `lib/main.dart`: full-screen web view, back button and offline retry.
 - `lib/media_handler.dart`: Android media notification and lock screen controls.
 - `assets/media_session_bridge.js`: forwards the site's `navigator.mediaSession` calls to the app. Android only, because WKWebView supports it natively.
+- `assets/streaming_quality.js`: adds the "Streaming quality" option to the site's settings page.
 - iOS background playback uses the `audio` background mode and the playback audio session set in `AppDelegate.swift`.
 
 ## Build
