@@ -2,6 +2,15 @@
 
 Flutter shell around https://jammify-music.vercel.app that keeps music playing in the background and with the screen off.
 
+Unofficial app, not affiliated with or endorsed by Jammify. See [License](#license).
+
+## Download
+
+Get the latest files from the [Releases page](https://github.com/fmarais/jammify/releases/latest).
+
+- **Android 7 or newer:** download the `.apk`, open it, and allow installs from your browser if asked.
+- **iPhone, iOS 15 or newer:** the `.ipa` is unsigned, so it can't be installed directly. Sign it with your own Apple ID using [AltStore](https://altstore.io) or [Sideloadly](https://sideloadly.io). With a free Apple ID it has to be refreshed every 7 days.
+
 ## Added features
 
 ### 1. Streaming quality
@@ -41,4 +50,10 @@ flutter build apk --release   # build/app/outputs/flutter-apk/app-release.apk
 flutter run --release         # install on a connected phone
 ```
 
-Android release builds are signed with the local debug key, which is fine for personal devices only.
+Android release builds are signed with the key described in `android/key.properties` (`storeFile`, `storePassword`, `keyAlias`, `keyPassword`), which is not in git. Without that file they use the local debug key, which is fine for personal devices only.
+
+## License
+
+The code in this repository is available under the [MIT License](LICENSE).
+
+That covers this app only. The Jammify website, its name and its content belong to their respective owners. The app loads the live website and includes none of its source code or music.
