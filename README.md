@@ -2,9 +2,9 @@
 
 Flutter shell around https://jammify-music.vercel.app that keeps music playing in the background and with the screen off.
 
-## Features
+## Added features
 
-### Streaming quality
+### 1. Streaming quality
 
 The site always streams at 320 kbps and has no setting to change it. The app adds one to the site's settings page, under **Audio Settings > Streaming quality**, to save mobile data:
 
@@ -18,7 +18,7 @@ The site always streams at 320 kbps and has no setting to change it. The app add
 - If a song isn't available in the chosen quality, it plays at 320k instead.
 - The choice is saved on the device only. It doesn't apply to YouTube content.
 
-### Clear sound in the background (Android)
+### 2. Clear sound in the background (Android)
 
 **Problem:** music turned grainy and scratchy as soon as the app was in the background.
 
