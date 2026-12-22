@@ -19,6 +19,7 @@
       : url;
 
   const originals = new WeakMap(); // Audio element -> URL the site asked for.
+  const swaps = new WeakMap(); // Audio element -> { time, resume } while changing quality.
   const media = HTMLMediaElement.prototype;
   const nativeSrc = Object.getOwnPropertyDescriptor(media, 'src');
   const nativeGetAttribute = Element.prototype.getAttribute;
@@ -27,6 +28,7 @@
     ...nativeSrc,
     get() { return originals.get(this) ?? nativeSrc.get.call(this); },
     set(value) {
+      swaps.delete(this);
       const url = String(value);
       const picked = pickUrl(url);
       if (picked === url) originals.delete(this);
@@ -39,28 +41,47 @@
     return value !== null && name === 'src' ? originals.get(this) ?? value : value;
   };
 
+  // Loads another version of the same song and carries on from the same spot.
+  function swap(audio, url) {
+    const state = swaps.get(audio) ?? { time: audio.currentTime, resume: !audio.paused };
+    swaps.set(audio, state);
+    nativeSrc.set.call(audio, url);
+    audio.load();
+    audio.currentTime = state.time;
+    if (state.resume) audio.play().catch(() => {});
+  }
+
+  // Hide the reload from the site, or its player would jump back to the start.
+  const HIDDEN = ['abort', 'emptied', 'loadstart', 'durationchange', 'loadedmetadata',
+    'loadeddata', 'timeupdate', 'seeking', 'seeked', 'waiting', 'stalled', 'suspend',
+    'progress', 'play', 'canplay'];
+  for (const type of HIDDEN) {
+    document.addEventListener(type, (event) => {
+      if (!swaps.has(event.target)) return;
+      event.stopImmediatePropagation();
+      if (type === 'canplay') swaps.delete(event.target);
+    }, true);
+  }
+
   // If a song doesn't exist in the chosen quality, play the original instead.
   document.addEventListener('error', (event) => {
     const audio = event.target;
     const original = originals.get(audio);
     if (!original || audio.error?.code !== MediaError.MEDIA_ERR_SRC_NOT_SUPPORTED) return;
     event.stopImmediatePropagation();
-    const resume = !audio.paused;
     originals.delete(audio);
-    nativeSrc.set.call(audio, original);
-    audio.load();
-    if (resume) audio.play().catch(() => {});
+    swap(audio, original);
   }, true);
 
   function onChange(event) {
     localStorage.setItem(KEY, event.target.value);
-    // The next song may already be preloaded in the old quality.
     for (const audio of document.querySelectorAll('audio')) {
       const url = audio.getAttribute('src');
-      if (url && audio.paused && audio.currentTime === 0) {
-        audio.src = url;
-        audio.load();
-      }
+      const picked = url && pickUrl(url);
+      if (!picked || picked === nativeSrc.get.call(audio)) continue;
+      if (picked === url) originals.delete(audio);
+      else originals.set(audio, url);
+      swap(audio, picked);
     }
   }
 
@@ -85,7 +106,7 @@
       </div>
       <div class="flex-1 min-w-0">
         <p class="text-sm font-medium leading-tight">Streaming quality</p>
-        <p class="text-xs text-muted-foreground mt-0.5 leading-tight">Lower uses less data. Applies from the next song.</p>
+        <p class="text-xs text-muted-foreground mt-0.5 leading-tight">Lower uses less data</p>
       </div>
       <select aria-label="Streaming quality" class="rounded-md border border-border text-sm shrink-0"
         style="width:140px;height:36px;padding:0 8px;background:#1a1a1a;color:inherit"></select>`;
